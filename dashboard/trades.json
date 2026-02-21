@@ -1,0 +1,6 @@
+[
+  {"date":"02-21","type":"BUY/SELL","token":"Pigger","solIn":1.50,"solOut":2.17,"pnl":"+44.7%","model":"wavefunction","status":"✅ +0.67 SOL"},
+  {"date":"02-21","type":"BUY/SELL","token":"Darlin","solIn":0.90,"solOut":1.53,"pnl":"+69.7%","model":"tensor","status":"✅ +0.63 SOL"},
+  {"date":"02-21","type":"BUY/SELL","token":"JUNGELSKOG","solIn":1.00,"solOut":1.18,"pnl":"+18.5%","model":"interference","status":"✅ +0.18 SOL"},
+  {"date":"02-21","type":"BUY/SELL","token":"OPENCLAWPI","solIn":0.90,"solOut":0.90,"pnl":"+0.3%","model":"wavefunction","status":"✅ +0.003 SOL"}
+]

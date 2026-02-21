@@ -1,0 +1,9 @@
+{
+  "wavefunction": { "enabled": true, "observationWindow": 60, "collapseThreshold": 0.85, "minDensity": 0.72 },
+  "entropy": { "enabled": true, "dangerThreshold": 0.87, "warningThreshold": 0.72 },
+  "tensor": { "enabled": true, "positiveThreshold": 0.65, "negativeThreshold": -0.40 },
+  "hawking": { "enabled": true, "radiationThreshold": 0.15, "criticalThreshold": 0.30 },
+  "interference": { "enabled": true, "constructiveThreshold": 0.70, "minChannels": 2 },
+  "tunneling": { "enabled": true, "maxVolumeRatio": 1.5 },
+  "decay": { "enabled": true, "skipStages": ["DECAY", "DEAD"] }
+}

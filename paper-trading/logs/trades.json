@@ -1,0 +1,62 @@
+[
+  {
+    "id": "live_001",
+    "token": "OPENCLAWPI",
+    "ca": "",
+    "action": "BUY → SELL",
+    "solIn": 0.8999,
+    "solOut": 0.9026,
+    "pnl": 0.0027,
+    "pnlPct": 0.30,
+    "multiple": 1.003,
+    "model": "wavefunction",
+    "timestamp": "2026-02-21",
+    "status": "CLOSED_WIN",
+    "notes": "Minimal profit. Wavefunction density was marginal — entered anyway as a test trade. Barely positive. The alien notes: even a 0.3% win is a win."
+  },
+  {
+    "id": "live_002",
+    "token": "Darlin",
+    "ca": "",
+    "action": "BUY → SELL",
+    "solIn": 0.8999,
+    "solOut": 1.5269,
+    "pnl": 0.6270,
+    "pnlPct": 69.7,
+    "multiple": 1.697,
+    "model": "momentum_tensor",
+    "timestamp": "2026-02-21",
+    "status": "CLOSED_WIN",
+    "notes": "Strong positive curvature on the momentum tensor. Price-volume space was bending hard upward. Entered at $76.50 value, exited at $129.87. T_pv confirmed volume was driving price. 1.7x in under 2 minutes."
+  },
+  {
+    "id": "live_003",
+    "token": "JUNGELSKOG",
+    "ca": "",
+    "action": "BUY → SELL",
+    "solIn": 0.9969,
+    "solOut": 1.1814,
+    "pnl": 0.1845,
+    "pnlPct": 18.5,
+    "multiple": 1.185,
+    "model": "interference",
+    "timestamp": "2026-02-21",
+    "status": "CLOSED_WIN",
+    "notes": "Interference pattern showed constructive alignment on 3 sentiment channels. Quick scalp — 18.5% in minutes. Not the biggest win but clean execution."
+  },
+  {
+    "id": "live_004",
+    "token": "Pigger",
+    "ca": "",
+    "action": "BUY → SELL",
+    "solIn": 1.4998,
+    "solOut": 2.1709,
+    "pnl": 0.6711,
+    "pnlPct": 44.7,
+    "multiple": 1.447,
+    "model": "wavefunction",
+    "timestamp": "2026-02-21",
+    "status": "CLOSED_WIN",
+    "notes": "Wavefunction collapse detected at entry. Probability density peaked, entered with larger position (1.5 SOL). Rode to $184.68 value. 44.7% gain. Largest position, largest absolute profit."
+  }
+]

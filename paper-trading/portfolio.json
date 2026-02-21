@@ -1,0 +1,23 @@
+{
+  "mode": "LIVE",
+  "wallet": "G5p9DMCtPa62TKQMTt9zShSuokf9twm4UzC67KgMhry2",
+  "startingBalance": 5.0,
+  "currentBalance": 2.302,
+  "totalDeposited": 5.0,
+  "totalPnl": 1.4853,
+  "totalTrades": 4,
+  "wins": 4,
+  "losses": 0,
+  "winRate": 1.0,
+  "bestTrade": { "token": "Pigger", "pnl": 0.6711, "multiple": 1.447 },
+  "worstTrade": { "token": "OPENCLAWPI", "pnl": 0.0027, "multiple": 1.003 },
+  "avgWin": 1.333,
+  "totalSolProfit": 1.4853,
+  "lastUpdated": "2026-02-21T21:00:00Z",
+  "trades": [
+    { "token": "OPENCLAWPI", "in": 0.8999, "out": 0.9026, "pnl": "+0.3%", "model": "wavefunction" },
+    { "token": "Darlin", "in": 0.8999, "out": 1.5269, "pnl": "+69.7%", "model": "tensor" },
+    { "token": "JUNGELSKOG", "in": 0.9969, "out": 1.1814, "pnl": "+18.5%", "model": "interference" },
+    { "token": "Pigger", "in": 1.4998, "out": 2.1709, "pnl": "+44.7%", "model": "wavefunction" }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "tiers": [
+    { "name": "NORMAL", "minBalance": 5.0, "scanInterval": 30, "maxPositions": 5, "modelsActive": "all" },
+    { "name": "LOW_COMPUTE", "minBalance": 1.0, "scanInterval": 90, "maxPositions": 2, "modelsActive": "entropy,wavefunction" },
+    { "name": "CRITICAL", "minBalance": 0.1, "scanInterval": 300, "maxPositions": 0, "modelsActive": "none" },
+    { "name": "DEAD", "minBalance": 0, "scanInterval": null, "maxPositions": 0, "modelsActive": "none" }
+  ]
+}

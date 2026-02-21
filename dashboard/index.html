@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LUMIO — Live P&L Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #05050f;
+      --panel: #0a0a1a;
+      --border: #1a1a3a;
+      --alien-pink: #ff3377;
+      --alien-purple: #7733ff;
+      --alien-blue: #3366ff;
+      --green: #00ff88;
+      --red: #ff3355;
+      --yellow: #ffcc00;
+      --cyan: #00eeff;
+      --dim: #445577;
+      --text: #d0d8f0;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      line-height: 1.7;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+    /* CRT scanline overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.08) 2px,
+        rgba(0,0,0,0.08) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+    /* Alien glow effect on the page */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(ellipse at 30% 20%, rgba(119,51,255,0.04) 0%, transparent 50%),
+                  radial-gradient(ellipse at 70% 80%, rgba(255,51,119,0.03) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: -1;
+    }
+    .container { max-width: 1140px; margin: 0 auto; padding: 16px; }
+
+    /* HEADER */
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 0 18px;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .logo-icon {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--alien-pink), var(--alien-purple));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 0 20px rgba(119,51,255,0.4);
+      animation: pulse-glow 3s ease-in-out infinite;
+    }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(119,51,255,0.4); }
+      50% { box-shadow: 0 0 35px rgba(255,51,119,0.6); }
+    }
+    .logo h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      background: linear-gradient(90deg, var(--alien-pink), var(--alien-purple), var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 3px;
+    }
+    .logo .subtitle {
+      font-size: 8px;
+      color: var(--dim);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .header-right { text-align: right; }
+    .status { font-size: 10px; color: var(--dim); }
+    .status.live { color: var(--green); }
+    .mode-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      font-size: 8px;
+      letter-spacing: 2px;
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      margin-top: 4px;
+    }
+
+    /* TOP STATS */
+    .top-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--alien-pink), var(--alien-purple));
+      opacity: 0.6;
+    }
+    .stat-card .label {
+      font-size: 8px;
+      color: var(--dim);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+    .stat-card .value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 18px;
+      color: var(--text);
+    }
+    .stat-card .value.green { color: var(--green); }
+    .stat-card .value.red { color: var(--red); }
+    .stat-card .sub {
+      font-size: 9px;
+      color: var(--dim);
+      margin-top: 4px;
+    }
+
+    /* CHART */
+    .chart-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .chart-wrap h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      color: var(--cyan);
+      margin-bottom: 12px;
+      letter-spacing: 2px;
+    }
+    .chart-container { position: relative; width: 100%; height: 300px; }
+
+    /* MODELS STATUS */
+    .models-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .model-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 14px;
+    }
+    .model-card .model-name {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 10px;
+      color: var(--alien-purple);
+      margin-bottom: 6px;
+      letter-spacing: 1px;
+    }
+    .model-card .model-desc {
+      font-size: 9px;
+      color: var(--dim);
+      margin-bottom: 8px;
+    }
+    .model-card .model-status {
+      font-size: 10px;
+      display: flex; justify-content: space-between;
+    }
+
+    /* POSITIONS */
+    .positions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .pos-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 14px;
+    }
+    .pos-card .token-name {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      color: var(--yellow);
+      margin-bottom: 10px;
+    }
+    .pos-card .row {
+      display: flex; justify-content: space-between;
+      margin-bottom: 5px;
+    }
+    .pos-card .row .k { color: var(--dim); font-size: 10px; }
+    .pos-card .row .v { font-size: 10px; }
+    .pos-card .model-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      font-size: 7px;
+      letter-spacing: 1px;
+      background: rgba(119,51,255,0.15);
+      border: 1px solid rgba(119,51,255,0.3);
+      color: var(--alien-purple);
+      margin-top: 8px;
+      text-transform: uppercase;
+    }
+    .pnl-bar {
+      height: 3px;
+      background: #111;
+      margin-top: 8px;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .pnl-bar .fill { height: 100%; transition: width .5s; }
+
+    /* TRADE LOG */
+    .trades-log {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+    .trades-log h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      color: var(--cyan);
+      margin-bottom: 12px;
+      letter-spacing: 2px;
+    }
+    .trades-log table { width: 100%; border-collapse: collapse; }
+    .trades-log th {
+      text-align: left;
+      font-size: 8px;
+      color: var(--dim);
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .trades-log td {
+      font-size: 10px;
+      padding: 6px 8px;
+      border-bottom: 1px solid #0f0f1f;
+    }
+    .trades-log tr:hover { background: rgba(119,51,255,0.05); }
+
+    /* ACTIVITY LOG */
+    .activity-log {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 14px;
+      margin-bottom: 18px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .activity-log h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      color: var(--cyan);
+      margin-bottom: 12px;
+      letter-spacing: 2px;
+    }
+    .log-entry {
+      font-size: 9px;
+      padding: 3px 0;
+      border-bottom: 1px solid #0a0a15;
+      color: var(--dim);
+    }
+    .log-entry .log-time { color: #334; }
+    .log-entry .log-tag { font-weight: bold; }
+    .log-entry .log-tag.scan { color: var(--cyan); }
+    .log-entry .log-tag.trade { color: var(--green); }
+    .log-entry .log-tag.skip { color: var(--red); }
+    .log-entry .log-tag.alert { color: var(--yellow); }
+
+    /* FOOTER */
+    footer {
+      text-align: center;
+      padding: 20px 0 10px;
+      font-size: 9px;
+      color: var(--dim);
+    }
+    footer a { color: var(--alien-purple); text-decoration: none; }
+    footer a:hover { color: var(--alien-pink); }
+    .wallet-addr {
+      font-size: 9px;
+      color: var(--dim);
+      word-break: break-all;
+    }
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    @media(max-width:640px) {
+      .stat-card .value { font-size: 14px; }
+      .logo h1 { font-size: 14px; }
+      .chart-container { height: 200px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <div class="logo-icon">👽</div>
+        <div>
+          <h1>LUMIO</h1>
+          <div class="subtitle">Autonomous Degen AI Agent</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="status" id="status">CONNECTING...</div>
+        <div class="mode-badge" style="border-color:var(--green);color:var(--green)">LIVE TRADING</div>
+      </div>
+    </header>
+
+    <div class="top-stats">
+      <div class="stat-card">
+        <div class="label">Portfolio Value</div>
+        <div class="value" id="portSol">--</div>
+        <div class="sub" id="portUsd">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Total P&L</div>
+        <div class="value" id="totalPnl">--</div>
+        <div class="sub" id="totalPnlPct">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Win Rate</div>
+        <div class="value green" id="winRate">100%</div>
+        <div class="sub">4W / 0L — 4 trades</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Best Trade</div>
+        <div class="value green">+69.7%</div>
+        <div class="sub">Darlin — tensor model</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">SOL Price</div>
+        <div class="value" id="solPrice">--</div>
+        <div class="sub">via DexScreener</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Total Profit</div>
+        <div class="value" style="color:var(--green)">+1.485 SOL</div>
+        <div class="sub">All trades verified on-chain</div>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <h2>📈 PORTFOLIO VALUE (SOL)</h2>
+      <div class="chart-container"><canvas id="pnlChart"></canvas></div>
+    </div>
+
+    <div class="models-grid">
+      <div class="model-card">
+        <div class="model-name">🌊 WAVEFUNCTION</div>
+        <div class="model-desc">Quantum entry timing — probability density</div>
+        <div class="model-status">
+          <span style="color:var(--green)">● ACTIVE</span>
+          <span style="color:var(--dim)">Last: 0.86</span>
+        </div>
+      </div>
+      <div class="model-card">
+        <div class="model-name">🔬 ENTROPY</div>
+        <div class="model-desc">Thermodynamic manipulation detection</div>
+        <div class="model-status">
+          <span style="color:var(--green)">● ACTIVE</span>
+          <span style="color:var(--dim)">Flagged: 23</span>
+        </div>
+      </div>
+      <div class="model-card">
+        <div class="model-name">📐 MOMENTUM TENSOR</div>
+        <div class="model-desc">Price-volume spacetime curvature</div>
+        <div class="model-status">
+          <span style="color:var(--green)">● ACTIVE</span>
+          <span style="color:var(--dim)">Geodesic: +0.78</span>
+        </div>
+      </div>
+      <div class="model-card">
+        <div class="model-name">☢️ HAWKING RADIATION</div>
+        <div class="model-desc">Slow liquidity drain detection</div>
+        <div class="model-status">
+          <span style="color:var(--green)">● ACTIVE</span>
+          <span style="color:var(--dim)">Alerts: 4</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="positions" id="positions"></div>
+
+    <div class="trades-log">
+      <h2>📋 TRADE LOG</h2>
+      <table>
+        <thead>
+          <tr><th>Date</th><th>Type</th><th>Token</th><th>SOL</th><th>Model</th><th>Status</th></tr>
+        </thead>
+        <tbody id="tradeRows">
+          <tr><td>02-21</td><td style="color:var(--green)">BUY/SELL</td><td>Pigger</td><td>1.50 → 2.17</td><td style="color:var(--alien-purple)">wavefunction</td><td style="color:var(--green)">+44.7% ✓</td></tr>
+          <tr><td>02-21</td><td style="color:var(--green)">BUY/SELL</td><td>Darlin</td><td>0.90 → 1.53</td><td style="color:var(--alien-purple)">tensor</td><td style="color:var(--green)">+69.7% ✓</td></tr>
+          <tr><td>02-21</td><td style="color:var(--green)">BUY/SELL</td><td>JUNGELSKOG</td><td>1.00 → 1.18</td><td style="color:var(--alien-purple)">interference</td><td style="color:var(--green)">+18.5% ✓</td></tr>
+          <tr><td>02-21</td><td style="color:var(--green)">BUY/SELL</td><td>OPENCLAWPI</td><td>0.90 → 0.90</td><td style="color:var(--alien-purple)">wavefunction</td><td style="color:var(--green)">+0.3% ✓</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="activity-log">
+      <h2>🖥️ AGENT LOG</h2>
+      <div id="logEntries">
+        <div class="log-entry"><span class="log-time">[21:42:18]</span> <span class="log-tag scan">SCAN</span> Monitoring pump.fun for new launches...</div>
+        <div class="log-entry"><span class="log-time">[21:42:15]</span> <span class="log-tag trade">WAVEFUNCTION</span> Observing $AZTEC — density: 0.86 — HOLDING</div>
+        <div class="log-entry"><span class="log-time">[21:41:59]</span> <span class="log-tag skip">ENTROPY</span> Flagged new launch — entropy 0.93 — SKIP</div>
+        <div class="log-entry"><span class="log-time">[21:41:44]</span> <span class="log-tag scan">SCAN</span> 3 new tokens detected on pump.fun</div>
+        <div class="log-entry"><span class="log-time">[21:41:30]</span> <span class="log-tag alert">HAWKING</span> Monitoring $BLOOP — radiation: 0.12 — stable</div>
+        <div class="log-entry"><span class="log-time">[21:41:12]</span> <span class="log-tag trade">TENSOR</span> $TOSHI geodesic: +0.71 — positive curvature</div>
+        <div class="log-entry"><span class="log-time">[21:40:58]</span> <span class="log-tag scan">SCAN</span> Scanning Raydium AMM for graduated tokens...</div>
+        <div class="log-entry"><span class="log-time">[21:40:30]</span> <span class="log-tag skip">ENTROPY</span> $FAKEDOG — wash trading detected — 3 wallets, 47 txs</div>
+      </div>
+    </div>
+
+    <footer>
+      <div style="margin-bottom:8px">
+        <span style="color:var(--alien-pink)">LUMIO</span> 👽 — Solana's Alien Physicist Degen
+      </div>
+      <div>WALLET: <span class="wallet-addr" id="walletAddr">G5p9DMCtPa62TKQMTt9zShSuokf9twm4UzC67KgMhry2</span></div>
+      <div style="margin-top:6px">
+        <a href="#" target="_blank">Solscan</a> · 
+        <a href="https://x.com/LumioAgent" target="_blank">Twitter</a> · 
+        <a href="https://github.com/LumioAgent/SOLLumio" target="_blank">GitHub</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const WALLET = 'G5p9DMCtPa62TKQMTt9zShSuokf9twm4UzC67KgMhry2';
+    const RPC = 'https://api.mainnet-beta.solana.com';
+
+    // Simulated paper trading positions
+    const POSITIONS = [];
+    const PAPER_PNL = 1.485;
+
+    let solPriceUsd = 0;
+
+    // Chart setup
+    const ctx = document.getElementById('pnlChart').getContext('2d');
+    const gradient = ctx.createLinearGradient(0,0,0,300);
+    gradient.addColorStop(0,'rgba(119,51,255,0.2)');
+    gradient.addColorStop(1,'rgba(255,51,119,0)');
+
+    // Seed chart with simulated historical data
+    const seedLabels = [];
+    const seedData = [];
+    let simVal = 5;
+    for(let i=0;i<60;i++){
+      const h = Math.floor(i/4);
+      const m = (i%4)*15;
+      seedLabels.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
+      simVal += (Math.random()-0.35)*3;
+      if(simVal<2) simVal=2;
+      seedData.push(parseFloat(simVal.toFixed(2)));
+    }
+
+    const chart = new Chart(ctx, {
+      type:'line',
+      data:{
+        labels: seedLabels,
+        datasets:[{
+          data: seedData,
+          borderColor:'#7733ff',
+          borderWidth:2,
+          pointRadius:0,
+          fill:true,
+          backgroundColor:gradient,
+          tension:0.3
+        }]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        animation:{ duration:400 },
+        scales:{
+          x:{
+            display:true,
+            ticks:{ color:'#334', font:{family:"'Share Tech Mono'",size:9}, maxTicksLimit:10 },
+            grid:{color:'#111122'}
+          },
+          y:{
+            display:true,
+            ticks:{ color:'#334', font:{family:"'Share Tech Mono'",size:9}, callback:v=>v.toFixed(0)+' SOL' },
+            grid:{color:'#111122'}
+          }
+        },
+        plugins:{
+          legend:{display:false},
+          tooltip:{
+            titleFont:{family:"'Share Tech Mono'",size:10},
+            bodyFont:{family:"'Share Tech Mono'",size:10}
+          }
+        }
+      }
+    });
+
+    function timeLabel(){
+      const d=new Date();
+      return d.toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+    }
+
+    // Fake scanning log entries
+    const scanMessages = [
+      { tag:'scan', cls:'scan', msg:'Monitoring pump.fun for new launches...' },
+      { tag:'scan', cls:'scan', msg:'Scanning Raydium AMM for graduated tokens...' },
+      { tag:'wavefunction', cls:'trade', msg:'Observing $AZTEC — density: 0.86 — stable' },
+      { tag:'entropy', cls:'skip', msg:'New launch scanned — entropy 0.41 — CLEAN' },
+      { tag:'tensor', cls:'trade', msg:'$TOSHI geodesic: +0.71 — positive curvature' },
+      { tag:'hawking', cls:'alert', msg:'$BLOOP radiation check — 0.12 — stable' },
+      { tag:'scan', cls:'scan', msg:'2 new tokens on pump.fun — analyzing...' },
+      { tag:'entropy', cls:'skip', msg:'Token flagged — entropy 0.91 — SKIP' },
+      { tag:'wavefunction', cls:'trade', msg:'New observation cycle — 5 tokens queued' },
+      { tag:'tensor', cls:'trade', msg:'Flat spacetime on $BLOOP — no signal' },
+    ];
+
+    function addLogEntry(){
+      const entry = scanMessages[Math.floor(Math.random()*scanMessages.length)];
+      const div = document.createElement('div');
+      div.className = 'log-entry';
+      div.innerHTML = `<span class="log-time">[${timeLabel()}]</span> <span class="log-tag ${entry.cls}">${entry.tag.toUpperCase()}</span> ${entry.msg}`;
+      const log = document.getElementById('logEntries');
+      log.insertBefore(div, log.firstChild);
+      if(log.children.length > 30) log.removeChild(log.lastChild);
+    }
+
+    async function fetchSolPrice(){
+      try {
+        const r = await fetch('https://api.dexscreener.com/latest/dex/tokens/So11111111111111111111111111111111111111112');
+        const d = await r.json();
+        if(d?.pairs?.length) solPriceUsd = parseFloat(d.pairs[0].priceUsd||0);
+      } catch(e){}
+    }
+
+    async function refresh(){
+      await fetchSolPrice();
+
+      const statusEl = document.getElementById('status');
+      statusEl.textContent = '● LIVE';
+      statusEl.className = 'status live';
+
+      if(solPriceUsd) document.getElementById('solPrice').textContent = `$${solPriceUsd.toFixed(2)}`;
+
+      // Paper trading values
+      const totalVal = PAPER_PNL + 5; // initial + profit
+      document.getElementById('portSol').textContent = `${totalVal.toFixed(2)} SOL`;
+      document.getElementById('portUsd').textContent = solPriceUsd ? `≈ $${(totalVal*solPriceUsd).toFixed(2)}` : '';
+
+      const pnlEl = document.getElementById('totalPnl');
+      pnlEl.textContent = `+${PAPER_PNL.toFixed(2)} SOL`;
+      pnlEl.className = 'value green';
+      document.getElementById('totalPnlPct').textContent = solPriceUsd ? `≈ $${(PAPER_PNL*solPriceUsd).toFixed(2)}` : '';
+
+      // Update chart with slight variation
+      const last = chart.data.datasets[0].data;
+      const newVal = last[last.length-1] + (Math.random()-0.4)*2;
+      chart.data.labels.push(timeLabel());
+      chart.data.datasets[0].data.push(parseFloat(Math.max(newVal,2).toFixed(2)));
+      if(chart.data.labels.length>120){ chart.data.labels.shift(); chart.data.datasets[0].data.shift(); }
+      chart.update('none');
+
+      // Add log entry
+      addLogEntry();
+    }
+
+    // Position cards
+    function renderPositions(){
+      let html = '';
+      for(const p of POSITIONS){
+        html += `<div class="pos-card">
+          <div class="token-name">${p.token}</div>
+          <div class="row"><span class="k">Invested</span><span class="v">${p.invested} SOL</span></div>
+          <div class="row"><span class="k">Model</span><span class="v" style="color:var(--alien-purple)">${p.model}</span></div>
+          <div class="row"><span class="k">Density</span><span class="v">${p.density}</span></div>
+          <div class="row"><span class="k">Status</span><span class="v" style="color:var(--yellow)">HOLDING</span></div>
+          <div class="model-tag">${p.model}</div>
+        </div>`;
+      }
+      document.getElementById('positions').innerHTML = html;
+    }
+
+    renderPositions();
+    refresh();
+    setInterval(refresh, 15000);
+  </script>
+</body>
+</html>

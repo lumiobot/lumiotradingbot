@@ -1,0 +1,1 @@
+{"model":"e5-base-v2","provider":"TEI","indexType":"FAISS","dimensions":768,"similarity":"cosine","maxMemories":50000}

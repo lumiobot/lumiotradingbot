@@ -1,0 +1,31 @@
+{
+  "name": "sol-lumio",
+  "version": "0.2.0",
+  "description": "The first autonomous degen AI agent on Solana. Built by Lumio 👽",
+  "type": "module",
+  "main": "core/agent/index.mjs",
+  "scripts": {
+    "start": "node core/agent/index.mjs",
+    "check-balance": "node scripts/check-balance.mjs",
+    "scan": "node scripts/scan-pumpfun.mjs",
+    "scan-amm": "node scripts/scan-amm.mjs",
+    "paper-trade": "node paper-trading/trader.mjs status",
+    "snapshot": "node scripts/portfolio-snapshot.mjs",
+    "dashboard": "npx serve dashboard",
+    "test": "node tests/test-entropy.mjs && node tests/test-wavefunction.mjs",
+    "test:entropy": "node tests/test-entropy.mjs",
+    "test:wavefunction": "node tests/test-wavefunction.mjs",
+    "cron:daily": "node scripts/cron/daily-update.mjs",
+    "cron:health": "node scripts/cron/health-check.mjs"
+  },
+  "keywords": ["solana","trading-bot","ai-agent","autonomous","pumpfun","memecoin","defi","physics","quantum"],
+  "author": "Lumio 👽",
+  "license": "MIT",
+  "dependencies": {
+    "@solana/web3.js": "^1.95.0",
+    "@solana/spl-token": "^0.4.0",
+    "dotenv": "^16.4.0"
+  },
+  "devDependencies": {},
+  "engines": { "node": ">=18.0.0" }
+}
